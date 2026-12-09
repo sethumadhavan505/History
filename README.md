@@ -1,39 +1,41 @@
-# ODRS Booking History Dashboard
+# ODRS Booking History
 
-A responsive admin dashboard for managing booking history.
+A live booking dashboard connected to the ODRS Booking website through a Vercel API and Supabase database.
 
-## Included
-- Booking details: name, email, phone, quantity, service type
-- Payment completed / pending status
-- Task completed checkbox per booking
-- Search and filters
-- Select one, select visible, or select all filtered bookings
-- Delete one booking or delete selected bookings
-- Add bookings manually and export all records to CSV
-- Dashboard summary counts
+## What it does
+- When a customer clicks Submit on the ODRS payment page and both EmailJS sends succeed, the booking is sent to this dashboard.
+- Saves name, email, phone, quantity, selected service, college, department, payment status and submission timestamp.
+- Shows completed payment status.
+- Admin can search/filter bookings, select one or many, delete records, and mark each task completed.
+- Export booking records to CSV.
 
-## Deploy
-This is a static site. Import this repository into Vercel and deploy with:
-- Framework preset: Other
-- Build command: leave empty
-- Output directory: leave empty (or `.`)
+## Required one-time setup
 
-The dashboard will be available at the deployed site's root URL.
+### 1. Create the database
+1. Create a Supabase project.
+2. Open Supabase SQL Editor.
+3. Run the contents of [supabase-schema.sql](./supabase-schema.sql).
 
-## Important data note
-The current version stores records in the browser's localStorage. This is suitable for a UI preview, not shared production booking history. Records do not automatically sync from the ODRS booking website and are not shared across browsers or devices.
+### 2. Configure the History Vercel project
+In Vercel → History project → Settings → Environment Variables, add these for Production (and Preview if needed):
+- `SUPABASE_URL`: Supabase Project URL.
+- `SUPABASE_SERVICE_ROLE_KEY`: Supabase service_role secret. Keep this secret in Vercel only; never put it in browser code or GitHub.
+- `ODRS_ADMIN_KEY`: Create a long, unique admin password/key. Do not share it publicly.
 
-For production, connect both this dashboard and the booking form to the same Supabase project. Keep the Supabase service-role key on a server-side API only; never put it in browser JavaScript. Add authentication and row-level security before exposing customer records.
+Redeploy the History project after adding the variables.
 
-## Suggested booking record
-```json
-{
-  "name": "Customer name",
-  "email": "customer@gmail.com",
-  "phone": "9876543210",
-  "quantity": 1,
-  "service": "Selected service",
-  "payment_status": "completed",
-  "task_completed": false
-}
-```
+### 3. Deploy
+Connect this GitHub repository to the Vercel project named `odrs-history`. The `api/bookings.js` file is deployed as a Vercel Function.
+
+### 4. Test
+1. Open `https://odrs-history.vercel.app/`.
+2. Enter the `ODRS_ADMIN_KEY` when prompted.
+3. Submit a test booking from `https://odrs-booking-page.vercel.app/` and complete the payment acknowledgement.
+4. Confirm it appears in History with Payment Completed.
+5. Toggle Task Completed and refresh to verify it stays saved.
+
+## Important security notes
+- The Supabase service-role key is only read by the server-side Vercel Function.
+- Booking creation is public because customers submit from the booking site. Admin listing, task updates and deletion require the admin key.
+- Use a strong unique admin key and do not commit it to this repository.
+- A browser-only localStorage list is not shared across devices; this version uses Supabase for shared persistent records.
