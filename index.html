@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ODRS | Booking History</title>
+<style>
+:root{--bg:#f5f7fb;--panel:#fff;--ink:#172033;--muted:#718096;--line:#e6eaf1;--blue:#4f46e5;--green:#07865b;--red:#dc3545}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,Segoe UI,Arial,sans-serif}
+header{background:#111827;color:#fff;padding:25px max(22px,calc((100% - 1200px)/2));display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:23px;margin:0}header p{margin:3px 0 0;color:#cbd5e1;font-size:13px}.wrap{max-width:1200px;margin:28px auto;padding:0 20px}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:18px}button,.filebtn{border:0;border-radius:9px;padding:10px 14px;font-weight:650;cursor:pointer;font-size:13px}.primary{background:var(--blue);color:#fff}.light{background:#e9eafe;color:#3730a3}.danger{background:#fee2e2;color:#b42332}.dark{background:#263244;color:#fff}.success{background:#d9f8eb;color:#06734f}button:disabled{opacity:.4;cursor:not-allowed}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px}.stat span{color:var(--muted);font-size:13px}.stat strong{display:block;font-size:27px;margin-top:4px}
+.panel{padding:18px}.filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;margin-bottom:15px}input,select{width:100%;border:1px solid var(--line);border-radius:9px;padding:11px;background:#fff;color:var(--ink);font:inherit;min-width:0}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:930px}th,td{text-align:left;padding:13px 11px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:12px;text-transform:uppercase;color:var(--muted);letter-spacing:.04em}td{font-size:13px}td small{display:block;color:var(--muted)}.pill{display:inline-block;padding:4px 9px;border-radius:30px;font-size:11px;font-weight:700}.paid{background:#d9f8eb;color:#06734f}.unpaid{background:#fff0d6;color:#975a00}.done{background:#dbeafe;color:#1d4ed8}.pending{background:#f1f5f9;color:#475569}.taskcheck{width:17px;height:17px;accent-color:var(--green);vertical-align:middle}.rowactions{display:flex;gap:6px}.rowactions button{padding:6px 9px}.empty{text-align:center;padding:45px 15px;color:var(--muted)}.note{margin-top:16px;color:var(--muted);font-size:12px}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:13px}.modal{position:fixed;inset:0;background:#0f172a88;display:none;align-items:center;justify-content:center;padding:20px}.modal.show{display:flex}.modalbox{background:#fff;padding:22px;border-radius:15px;max-width:440px;width:100%}.modalbox h2{margin-top:0}.modalbox p{color:var(--muted)}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.filters{grid-template-columns:1fr 1fr}.wrap{margin:18px auto;padding:0 12px}header{padding:20px}}
+@media(max-width:430px){.filters{grid-template-columns:1fr}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:22px}}
+</style></head>
+<body>
+<header><div><h1>ODRS Booking History</h1><p>Manage customer bookings, payments and task completion</p></div><span style="font-size:12px;color:#cbd5e1">ADMIN DASHBOARD</span></header>
+<main class="wrap">
+<section class="stats">
+<div class="stat"><span>Total Bookings</span><strong id="total">0</strong></div>
+<div class="stat"><span>Payments Completed</span><strong id="paidCount">0</strong></div>
+<div class="stat"><span>Tasks Completed</span><strong id="doneCount">0</strong></div>
+<div class="stat"><span>Tasks Pending</span><strong id="pendingCount">0</strong></div>
+</section>
+<div class="actions">
+<button class="primary" id="addBtn">＋ Add Booking</button>
+<button class="light" id="exportBtn">Export CSV</button>
+<button class="dark" id="selectAllBtn">Select All</button>
+<button class="danger" id="deleteSelectedBtn" disabled>Delete Selected (0)</button>
+</div>
+<section class="panel">
+<div class="filters">
+<input id="search" placeholder="Search name, email or phone…">
+<select id="paymentFilter"><option value="">All payment statuses</option><option value="paid">Payment completed</option><option value="unpaid">Payment pending</option></select>
+<select id="taskFilter"><option value="">All task statuses</option><option value="done">Task completed</option><option value="pending">Task pending</option></select>
+<select id="serviceFilter"><option value="">All service types</option></select>
+</div>
+<div class="toolbar"><strong>Booking records</strong><span id="shown" style="color:#718096;font-size:12px">0 records</span></div>
+<div class="tablewrap"><table><thead><tr><th><input type="checkbox" id="selectVisible" aria-label="Select visible bookings"></th><th>Customer</th><th>Phone</th><th>Quantity</th><th>Service Type</th><th>Payment</th><th>Task Completed</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty">No bookings yet. Add a booking or connect your booking website database.</div></div>
+<p class="note">This dashboard currently saves records in this browser only. Connect the same Supabase database to your booking form to sync real customer bookings across devices. Do not enter payment card details here.</p>
+</section></main>
+<div class="modal" id="modal"><div class="modalbox"><h2 id="modalTitle">Add booking</h2><p>Enter the booking details.</p>
+<form id="bookingForm">
+<input id="fName" placeholder="Customer name" required style="margin-bottom:9px">
+<input id="fEmail" type="email" placeholder="Email address" required style="margin-bottom:9px">
+<input id="fPhone" placeholder="Phone number" required style="margin-bottom:9px">
+<input id="fQty" type="number" min="1" placeholder="Quantity" required style="margin-bottom:9px">
+<input id="fService" placeholder="Service type" required style="margin-bottom:9px">
+<select id="fPayment" style="margin-bottom:9px"><option value="paid">Payment completed</option><option value="unpaid">Payment pending</option></select>
+<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" class="light" id="cancelBtn">Cancel</button><button class="primary" type="submit">Save Booking</button></div>
+</form></div></div>
+<script>
+const KEY='odrs_booking_history_v1';let bookings=JSON.parse(localStorage.getItem(KEY)||'[]');let selected=new Set();let editing=null;
+const $=id=>document.getElementById(id);const save=()=>localStorage.setItem(KEY,JSON.stringify(bookings));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function filtered(){let q=$('search').value.toLowerCase(),p=$('paymentFilter').value,t=$('taskFilter').value,s=$('serviceFilter').value;return bookings.filter(b=>(!q||[b.name,b.email,b.phone].some(v=>String(v).toLowerCase().includes(q)))&&(!p||b.payment===p)&&(!t||(t==='done')===!!b.completed)&&(!s||b.service===s))}
+function render(){let list=filtered();$('total').textContent=bookings.length;$('paidCount').textContent=bookings.filter(b=>b.payment==='paid').length;$('doneCount').textContent=bookings.filter(b=>b.completed).length;$('pendingCount').textContent=bookings.filter(b=>!b.completed).length;$('shown').textContent=list.length+' records';$('empty').style.display=list.length?'none':'block';
+let services=[...new Set(bookings.map(b=>b.service).filter(Boolean))],old=$('serviceFilter').value;$('serviceFilter').innerHTML='<option value="">All service types</option>'+services.map(s=>'<option>'+esc(s)+'</option>').join('');$('serviceFilter').value=services.includes(old)?old:'';
+$('rows').innerHTML=list.map(b=>'<tr><td><input type="checkbox" class="pick" data-id="'+b.id+'" '+(selected.has(b.id)?'checked':'')+'></td><td><strong>'+esc(b.name)+'</strong><small>'+esc(b.email)+'</small></td><td>'+esc(b.phone)+'</td><td>'+esc(b.quantity)+'</td><td>'+esc(b.service)+'</td><td><span class="pill '+(b.payment==='paid'?'paid':'unpaid')+'">'+(b.payment==='paid'?'Completed':'Pending')+'</span></td><td><label><input class="taskcheck" type="checkbox" data-task="'+b.id+'" '+(b.completed?'checked':'')+'> '+(b.completed?'Completed':'Pending')+'</label></td><td><div class="rowactions"><button class="danger" data-delete="'+b.id+'">Delete</button></div></td></tr>').join('');
+$('deleteSelectedBtn').disabled=!selected.size;$('deleteSelectedBtn').textContent='Delete Selected ('+selected.size+')';$('selectVisible').checked=list.length>0&&list.every(b=>selected.has(b.id));}
+$('rows').addEventListener('change',e=>{if(e.target.matches('.pick')){let id=e.target.dataset.id;if(e.target.checked)selected.add(id);else selected.delete(id);render()}if(e.target.matches('[data-task]')){let b=bookings.find(x=>x.id===e.target.dataset.task);if(b){b.completed=e.target.checked;save();render()}}});
+$('rows').addEventListener('click',e=>{let id=e.target.dataset.delete;if(id&&confirm('Delete this booking permanently from this browser?')){bookings=bookings.filter(b=>b.id!==id);selected.delete(id);save();render()}});
+['search','paymentFilter','taskFilter','serviceFilter'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',render));
+$('selectVisible').addEventListener('change',e=>{filtered().forEach(b=>e.target.checked?selected.add(b.id):selected.delete(b.id));render()});
+$('selectAllBtn').onclick=()=>{filtered().forEach(b=>selected.add(b.id));render()};
+$('deleteSelectedBtn').onclick=()=>{if(!selected.size)return;if(confirm('Delete '+selected.size+' selected booking(s)?')){bookings=bookings.filter(b=>!selected.has(b.id));selected.clear();save();render()}};
+function openModal(b){editing=b?.id||null;$('modalTitle').textContent=editing?'Edit booking':'Add booking';$('fName').value=b?.name||'';$('fEmail').value=b?.email||'';$('fPhone').value=b?.phone||'';$('fQty').value=b?.quantity||1;$('fService').value=b?.service||'';$('fPayment').value=b?.payment||'paid';$('modal').classList.add('show')}
+$('addBtn').onclick=()=>openModal();$('cancelBtn').onclick=()=>$('modal').classList.remove('show');$('modal').onclick=e=>{if(e.target===$('modal'))$('modal').classList.remove('show')};
+$('bookingForm').onsubmit=e=>{e.preventDefault();let b={id:editing||crypto.randomUUID(),name:$('fName').value.trim(),email:$('fEmail').value.trim(),phone:$('fPhone').value.trim(),quantity:Number($('fQty').value),service:$('fService').value.trim(),payment:$('fPayment').value,completed:editing?(bookings.find(x=>x.id===editing)?.completed||false):false};if(editing)bookings=bookings.map(x=>x.id===editing?b:x);else bookings.unshift(b);save();$('modal').classList.remove('show');render()};
+$('exportBtn').onclick=()=>{let cols=['name','email','phone','quantity','service','payment','completed'];let csv=[cols.join(','),...bookings.map(b=>cols.map(k=>'"'+String(b[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='odrs-booking-history.csv';a.click();URL.revokeObjectURL(a.href)};
+render();
+</script></body></html>
