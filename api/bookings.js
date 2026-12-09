@@ -43,7 +43,7 @@ module.exports = async function handler(req, res) {
           name: name.trim(), email: email.trim(), phone: phone.trim(),
           quantity: Number(quantity), service_type: service_type.trim(),
           college: college || "", department: department || "",
-          payment_status: "completed", task_completed: false
+          payment_status: "pending", payment_verification_status: "unverified", task_completed: false
         }])
       });
       return send(res, 201, { success: true, booking: rows[0] });
@@ -58,6 +58,10 @@ module.exports = async function handler(req, res) {
     if (req.method === "PATCH") {
       const updates = {};
       if (typeof req.body?.task_completed === "boolean") updates.task_completed = req.body.task_completed;
+      if (typeof req.body?.payment_verified === "boolean") {
+        updates.payment_verification_status = req.body.payment_verified ? "verified" : "unverified";
+        updates.payment_status = req.body.payment_verified ? "completed" : "pending";
+      }
       if (!Object.keys(updates).length) return send(res, 400, { error: "No valid update supplied" });
       const rows = await db(`bookings?id=eq.${id}`, { method: "PATCH", body: JSON.stringify(updates) });
       return send(res, 200, { booking: rows[0] });
