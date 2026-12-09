@@ -39,7 +39,7 @@ header h1{font-size:23px;margin:0}header p{margin:3px 0 0;color:#cbd5e1;font-siz
 </div>
 <div class="toolbar"><strong>Booking records</strong><span id="shown" style="color:#718096;font-size:12px">0 records</span></div>
 <div class="tablewrap"><table><thead><tr><th><input type="checkbox" id="selectVisible" aria-label="Select visible bookings"></th><th>Customer</th><th>Phone</th><th>Quantity</th><th>Service Type</th><th>Payment</th><th>Task Completed</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty">No bookings yet. Add a booking or connect your booking website database.</div></div>
-<p class="note">This dashboard currently saves records in this browser only. Connect the same Supabase database to your booking form to sync real customer bookings across devices. Do not enter payment card details here.</p>
+<p class="note" id="connectionNote">Connecting to booking database…</p>
 </section></main>
 <div class="modal" id="modal"><div class="modalbox"><h2 id="modalTitle">Add booking</h2><p>Enter the booking details.</p>
 <form id="bookingForm">
@@ -52,23 +52,81 @@ header h1{font-size:23px;margin:0}header p{margin:3px 0 0;color:#cbd5e1;font-siz
 <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" class="light" id="cancelBtn">Cancel</button><button class="primary" type="submit">Save Booking</button></div>
 </form></div></div>
 <script>
-const KEY='odrs_booking_history_v1';let bookings=JSON.parse(localStorage.getItem(KEY)||'[]');let selected=new Set();let editing=null;
-const $=id=>document.getElementById(id);const save=()=>localStorage.setItem(KEY,JSON.stringify(bookings));
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function filtered(){let q=$('search').value.toLowerCase(),p=$('paymentFilter').value,t=$('taskFilter').value,s=$('serviceFilter').value;return bookings.filter(b=>(!q||[b.name,b.email,b.phone].some(v=>String(v).toLowerCase().includes(q)))&&(!p||b.payment===p)&&(!t||(t==='done')===!!b.completed)&&(!s||b.service===s))}
-function render(){let list=filtered();$('total').textContent=bookings.length;$('paidCount').textContent=bookings.filter(b=>b.payment==='paid').length;$('doneCount').textContent=bookings.filter(b=>b.completed).length;$('pendingCount').textContent=bookings.filter(b=>!b.completed).length;$('shown').textContent=list.length+' records';$('empty').style.display=list.length?'none':'block';
-let services=[...new Set(bookings.map(b=>b.service).filter(Boolean))],old=$('serviceFilter').value;$('serviceFilter').innerHTML='<option value="">All service types</option>'+services.map(s=>'<option>'+esc(s)+'</option>').join('');$('serviceFilter').value=services.includes(old)?old:'';
-$('rows').innerHTML=list.map(b=>'<tr><td><input type="checkbox" class="pick" data-id="'+b.id+'" '+(selected.has(b.id)?'checked':'')+'></td><td><strong>'+esc(b.name)+'</strong><small>'+esc(b.email)+'</small></td><td>'+esc(b.phone)+'</td><td>'+esc(b.quantity)+'</td><td>'+esc(b.service)+'</td><td><span class="pill '+(b.payment==='paid'?'paid':'unpaid')+'">'+(b.payment==='paid'?'Completed':'Pending')+'</span></td><td><label><input class="taskcheck" type="checkbox" data-task="'+b.id+'" '+(b.completed?'checked':'')+'> '+(b.completed?'Completed':'Pending')+'</label></td><td><div class="rowactions"><button class="danger" data-delete="'+b.id+'">Delete</button></div></td></tr>').join('');
-$('deleteSelectedBtn').disabled=!selected.size;$('deleteSelectedBtn').textContent='Delete Selected ('+selected.size+')';$('selectVisible').checked=list.length>0&&list.every(b=>selected.has(b.id));}
-$('rows').addEventListener('change',e=>{if(e.target.matches('.pick')){let id=e.target.dataset.id;if(e.target.checked)selected.add(id);else selected.delete(id);render()}if(e.target.matches('[data-task]')){let b=bookings.find(x=>x.id===e.target.dataset.task);if(b){b.completed=e.target.checked;save();render()}}});
-$('rows').addEventListener('click',e=>{let id=e.target.dataset.delete;if(id&&confirm('Delete this booking permanently from this browser?')){bookings=bookings.filter(b=>b.id!==id);selected.delete(id);save();render()}});
-['search','paymentFilter','taskFilter','serviceFilter'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',render));
-$('selectVisible').addEventListener('change',e=>{filtered().forEach(b=>e.target.checked?selected.add(b.id):selected.delete(b.id));render()});
-$('selectAllBtn').onclick=()=>{filtered().forEach(b=>selected.add(b.id));render()};
-$('deleteSelectedBtn').onclick=()=>{if(!selected.size)return;if(confirm('Delete '+selected.size+' selected booking(s)?')){bookings=bookings.filter(b=>!selected.has(b.id));selected.clear();save();render()}};
-function openModal(b){editing=b?.id||null;$('modalTitle').textContent=editing?'Edit booking':'Add booking';$('fName').value=b?.name||'';$('fEmail').value=b?.email||'';$('fPhone').value=b?.phone||'';$('fQty').value=b?.quantity||1;$('fService').value=b?.service||'';$('fPayment').value=b?.payment||'paid';$('modal').classList.add('show')}
-$('addBtn').onclick=()=>openModal();$('cancelBtn').onclick=()=>$('modal').classList.remove('show');$('modal').onclick=e=>{if(e.target===$('modal'))$('modal').classList.remove('show')};
-$('bookingForm').onsubmit=e=>{e.preventDefault();let b={id:editing||crypto.randomUUID(),name:$('fName').value.trim(),email:$('fEmail').value.trim(),phone:$('fPhone').value.trim(),quantity:Number($('fQty').value),service:$('fService').value.trim(),payment:$('fPayment').value,completed:editing?(bookings.find(x=>x.id===editing)?.completed||false):false};if(editing)bookings=bookings.map(x=>x.id===editing?b:x);else bookings.unshift(b);save();$('modal').classList.remove('show');render()};
-$('exportBtn').onclick=()=>{let cols=['name','email','phone','quantity','service','payment','completed'];let csv=[cols.join(','),...bookings.map(b=>cols.map(k=>'"'+String(b[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='odrs-booking-history.csv';a.click();URL.revokeObjectURL(a.href)};
-render();
+const API="/api/bookings";
+let adminKey=sessionStorage.getItem("odrsAdminKey")||"";
+let bookings=[],selected=new Set();
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(path="",options={}) {
+  const response=await fetch(API+path,{...options,headers:{"Content-Type":"application/json","x-admin-key":adminKey,...(options.headers||{})}});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(data.error||"Request failed");
+  return data;
+}
+async function loadBookings(){
+  try {
+    const data=await api();
+    bookings=data.bookings||[];
+    $("connectionNote").textContent="Connected to live ODRS booking database.";
+    $("connectionNote").style.color="#07865b";
+    render();
+  } catch(error) {
+    $("connectionNote").textContent=error.message;
+    $("connectionNote").style.color="#dc3545";
+  }
+}
+function filtered(){
+ const q=$("search").value.toLowerCase(),p=$("paymentFilter").value,t=$("taskFilter").value,s=$("serviceFilter").value;
+ return bookings.filter(b=>(!q||[b.name,b.email,b.phone].some(v=>String(v||"").toLowerCase().includes(q)))&&(!p||b.payment_status===p)&&(!t||(t==="done")===!!b.task_completed)&&(!s||b.service_type===s));
+}
+function render(){
+ const list=filtered();
+ $("total").textContent=bookings.length;
+ $("paidCount").textContent=bookings.filter(b=>b.payment_status==="completed").length;
+ $("doneCount").textContent=bookings.filter(b=>b.task_completed).length;
+ $("pendingCount").textContent=bookings.filter(b=>!b.task_completed).length;
+ $("shown").textContent=list.length+" records";
+ $("empty").style.display=list.length?"none":"block";
+ const services=[...new Set(bookings.map(b=>b.service_type).filter(Boolean))],old=$("serviceFilter").value;
+ $("serviceFilter").innerHTML='<option value="">All service types</option>'+services.map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join("");
+ $("serviceFilter").value=services.includes(old)?old:"";
+ $("rows").innerHTML=list.map(b=>'<tr><td><input type="checkbox" class="pick" data-id="'+b.id+'" '+(selected.has(b.id)?"checked":"")+'></td><td><strong>'+esc(b.name)+'</strong><small>'+esc(b.email)+'</small></td><td>'+esc(b.phone)+'</td><td>'+esc(b.quantity)+'</td><td>'+esc(b.service_type)+'</td><td><span class="pill '+(b.payment_status==="completed"?"paid":"unpaid")+'">'+(b.payment_status==="completed"?"Completed":"Pending")+'</span></td><td><label><input class="taskcheck" type="checkbox" data-task="'+b.id+'" '+(b.task_completed?"checked":"")+'> '+(b.task_completed?"Completed":"Pending")+'</label></td><td><button class="danger" data-delete="'+b.id+'">Delete</button></td></tr>').join("");
+ $("deleteSelectedBtn").disabled=!selected.size;
+ $("deleteSelectedBtn").textContent="Delete Selected ("+selected.size+")";
+ $("selectVisible").checked=list.length>0&&list.every(b=>selected.has(b.id));
+}
+$("rows").addEventListener("change",async e=>{
+ if(e.target.matches(".pick")){const id=e.target.dataset.id;e.target.checked?selected.add(id):selected.delete(id);render();return}
+ if(e.target.matches("[data-task]")){
+  const id=e.target.dataset.task,checked=e.target.checked;
+  e.target.disabled=true;
+  try{await api("?id="+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({task_completed:checked})});const b=bookings.find(x=>x.id===id);if(b)b.task_completed=checked;render()}
+  catch(error){alert("Could not update task status: "+error.message);e.target.checked=!checked;e.target.disabled=false}
+ }
+});
+$("rows").addEventListener("click",async e=>{
+ const id=e.target.dataset.delete;if(!id)return;
+ if(!confirm("Delete this booking permanently?"))return;
+ try{await api("?id="+encodeURIComponent(id),{method:"DELETE"});bookings=bookings.filter(b=>b.id!==id);selected.delete(id);render()}
+ catch(error){alert("Delete failed: "+error.message)}
+});
+["search","paymentFilter","taskFilter","serviceFilter"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",render));
+$("selectVisible").addEventListener("change",e=>{filtered().forEach(b=>e.target.checked?selected.add(b.id):selected.delete(b.id));render()});
+$("selectAllBtn").onclick=()=>{filtered().forEach(b=>selected.add(b.id));render()};
+$("deleteSelectedBtn").onclick=async()=>{
+ if(!selected.size||!confirm("Delete "+selected.size+" selected booking(s)?"))return;
+ const ids=[...selected];
+ try{for(const id of ids)await api("?id="+encodeURIComponent(id),{method:"DELETE"});bookings=bookings.filter(b=>!selected.has(b.id));selected.clear();render()}
+ catch(error){alert("Some records may not have been deleted. Refresh and check the list. "+error.message);await loadBookings()}
+};
+$("addBtn").style.display="none";
+$("exportBtn").onclick=()=>{
+ const cols=["name","email","phone","quantity","service_type","payment_status","task_completed","created_at"];
+ const csv=[cols.join(","),...bookings.map(b=>cols.map(k=>'"'+String(b[k]??"").replace(/"/g,'""')+'"').join(","))].join("\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="odrs-booking-history.csv";a.click();URL.revokeObjectURL(a.href);
+};
+$("selectAllBtn").textContent="Select All Filtered";
+$("connectionNote").innerHTML='Sign in to load live booking records. <button class="light" id="loginBtn" type="button">Admin Login</button>';
+$("loginBtn").onclick=async()=>{const key=prompt("Enter the ODRS admin key:");if(!key)return;adminKey=key;sessionStorage.setItem("odrsAdminKey",key);await loadBookings()};
+if(adminKey)loadBookings();else $("loginBtn").click();
 </script></body></html>
