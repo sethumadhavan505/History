@@ -4,7 +4,7 @@ A live booking dashboard connected to the ODRS Booking website through a Vercel 
 
 ## What it does
 - When a customer clicks Submit on the ODRS payment page and both EmailJS sends succeed, the booking is sent to this dashboard.
-- Saves name, email, phone, quantity, selected service, college, department, payment status and submission timestamp.
+- Saves name, email, phone, quantity, selected service, college, department, phone verification status, payment status and submission timestamp.
 - Treats customer payment acknowledgement as unverified until an admin independently checks the transaction.
 - Admin can mark a payment Verified; only then does its payment status become Completed.
 - Admin can search/filter bookings, select one or many, delete records, and mark each task completed.
@@ -25,7 +25,16 @@ In Vercel → History project → Settings → Environment Variables, add these 
 
 Redeploy the History project after adding the variables.
 
-### 3. Deploy
+### 3. Configure SMS OTP (Twilio Verify)
+In the **ODRS Booking** Vercel project, add these environment variables for Production (and Preview if needed):
+- `TWILIO_ACCOUNT_SID`: Twilio Account SID.
+- `TWILIO_AUTH_TOKEN`: Twilio Auth Token (keep private).
+- `TWILIO_VERIFY_SERVICE_SID`: SID of your Twilio Verify Service.
+- `ODRS_OTP_SECRET`: A long random secret used to sign short-lived phone-verification proofs.
+
+Add the **same `ODRS_OTP_SECRET`** to the **History** Vercel project so its API can validate the proof before saving a booking. Never put these values in GitHub or browser code. Create a Twilio Verify Service and ensure your Twilio account is enabled to send SMS to India.
+
+### 4. Deploy
 Connect this GitHub repository to the Vercel project named `odrs-history`. The `api/bookings.js` file is deployed as a Vercel Function.
 
 ### 4. Test
