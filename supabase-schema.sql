@@ -9,6 +9,7 @@ create table if not exists public.bookings (
   service_type text not null,
   college text default '',
   department text default '',
+  phone_verified boolean not null default false,
   payment_status text not null default 'pending'
     check (payment_status in ('completed', 'pending')),
   payment_verification_status text not null default 'unverified'
@@ -26,6 +27,9 @@ alter table public.bookings enable row level security;
 alter table public.bookings
   add column if not exists payment_verification_status text not null default 'unverified'
   check (payment_verification_status in ('verified', 'unverified'));
+
+alter table public.bookings
+  add column if not exists phone_verified boolean not null default false;
 
 alter table public.bookings
   alter column payment_status set default 'pending';
