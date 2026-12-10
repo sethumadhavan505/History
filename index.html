@@ -38,7 +38,7 @@ header h1{font-size:23px;margin:0}header p{margin:3px 0 0;color:#cbd5e1;font-siz
 <select id="serviceFilter"><option value="">All service types</option></select>
 </div>
 <div class="toolbar"><strong>Booking records</strong><span id="shown" style="color:#718096;font-size:12px">0 records</span></div>
-<div class="tablewrap"><table><thead><tr><th><input type="checkbox" id="selectVisible" aria-label="Select visible bookings"></th><th>Customer</th><th>Phone</th><th>Quantity</th><th>Service Type</th><th>Payment Status</th><th>Payment Verification</th><th>Task Completed</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty">No bookings yet. Add a booking or connect your booking website database.</div></div>
+<div class="tablewrap"><table><thead><tr><th><input type="checkbox" id="selectVisible" aria-label="Select visible bookings"></th><th>Customer</th><th>Phone</th><th>Phone Verification</th><th>Quantity</th><th>Service Type</th><th>Payment Status</th><th>Payment Verification</th><th>Task Completed</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty">No bookings yet. Add a booking or connect your booking website database.</div></div>
 <p class="note" id="connectionNote">Connecting to booking database…</p>
 </section></main>
 <div class="modal" id="modal"><div class="modalbox"><h2 id="modalTitle">Add booking</h2><p>Enter the booking details.</p>
@@ -90,7 +90,7 @@ function render(){
  const services=[...new Set(bookings.map(b=>b.service_type).filter(Boolean))],old=$("serviceFilter").value;
  $("serviceFilter").innerHTML='<option value="">All service types</option>'+services.map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join("");
  $("serviceFilter").value=services.includes(old)?old:"";
- $("rows").innerHTML=list.map(b=>'<tr><td><input type="checkbox" class="pick" data-id="'+b.id+'" '+(selected.has(b.id)?"checked":"")+'></td><td><strong>'+esc(b.name)+'</strong><small>'+esc(b.email)+'</small></td><td>'+esc(b.phone)+'</td><td>'+esc(b.quantity)+'</td><td>'+esc(b.service_type)+'</td><td><span class="pill '+(b.payment_status==="completed"?"paid":"unpaid")+'">'+(b.payment_status==="completed"?"Verified payment":"Awaiting verification")+'</span></td><td><span class="pill '+(b.payment_verification_status==="verified"?"paid":"unpaid")+'">'+(b.payment_verification_status==="verified"?"Verified":"Unverified")+'</span> <button class="'+(b.payment_verification_status==="verified"?"light":"success")+'" data-verify="'+b.id+'" data-value="'+(b.payment_verification_status==="verified"?"false":"true")+'">'+(b.payment_verification_status==="verified"?"Undo":"Verify payment")+'</button></td><td><label><input class="taskcheck" type="checkbox" data-task="'+b.id+'" '+(b.task_completed?"checked":"")+'> '+(b.task_completed?"Completed":"Pending")+'</label></td><td><button class="danger" data-delete="'+b.id+'">Delete</button></td></tr>').join("");
+ $("rows").innerHTML=list.map(b=>'<tr><td><input type="checkbox" class="pick" data-id="'+b.id+'" '+(selected.has(b.id)?"checked":"")+'></td><td><strong>'+esc(b.name)+'</strong><small>'+esc(b.email)+'</small></td><td>'+esc(b.phone)+'</td><td><span class="pill '+(b.phone_verified?'paid':'unpaid')+'">'+(b.phone_verified?'Verified':'Not verified')+'</span></td><td>'+esc(b.quantity)+'</td><td>'+esc(b.service_type)+'</td><td><span class="pill '+(b.payment_status==="completed"?"paid":"unpaid")+'">'+(b.payment_status==="completed"?"Verified payment":"Awaiting verification")+'</span></td><td><span class="pill '+(b.payment_verification_status==="verified"?"paid":"unpaid")+'">'+(b.payment_verification_status==="verified"?"Verified":"Unverified")+'</span> <button class="'+(b.payment_verification_status==="verified"?"light":"success")+'" data-verify="'+b.id+'" data-value="'+(b.payment_verification_status==="verified"?"false":"true")+'">'+(b.payment_verification_status==="verified"?"Undo":"Verify payment")+'</button></td><td><label><input class="taskcheck" type="checkbox" data-task="'+b.id+'" '+(b.task_completed?"checked":"")+'> '+(b.task_completed?"Completed":"Pending")+'</label></td><td><button class="danger" data-delete="'+b.id+'">Delete</button></td></tr>').join("");
  $("deleteSelectedBtn").disabled=!selected.size;
  $("deleteSelectedBtn").textContent="Delete Selected ("+selected.size+")";
  $("selectVisible").checked=list.length>0&&list.every(b=>selected.has(b.id));
@@ -130,7 +130,7 @@ $("deleteSelectedBtn").onclick=async()=>{
 };
 $("addBtn").style.display="none";
 $("exportBtn").onclick=()=>{
- const cols=["name","email","phone","quantity","service_type","college","department","payment_status","payment_verification_status","task_completed","created_at"];
+ const cols=["name","email","phone","quantity","service_type","college","department","phone_verified","payment_status","payment_verification_status","task_completed","created_at"];
  const csv=[cols.join(","),...bookings.map(b=>cols.map(k=>'"'+String(b[k]??"").replace(/"/g,'""')+'"').join(","))].join("\n");
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="odrs-booking-history.csv";a.click();URL.revokeObjectURL(a.href);
 };
