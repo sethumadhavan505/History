@@ -10,6 +10,18 @@ function send(res, status, body) {
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, x-admin-key");
   return res.status(status).json(body);
 }
+function validPhoneToken(token, phone) {
+  try {
+    const [payload, signature] = String(token || "").split(".");
+    if (!payload || !signature || !process.env.ODRS_OTP_SECRET) return false;
+    const crypto = require("crypto");
+    const expected = crypto.createHmac("sha256", process.env.ODRS_OTP_SECRET).update(payload).digest();
+    const actual = Buffer.from(signature, "base64url");
+    if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return false;
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString());
+    return data.phone === phone && data.exp > Date.now();
+  } catch (_) { return false; }
+}
 function isAdmin(req) {
   return Boolean(ADMIN_KEY && req.headers["x-admin-key"] === ADMIN_KEY);
 }
@@ -33,8 +45,8 @@ module.exports = async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(204).setHeader("Access-Control-Allow-Origin", ALLOWED_ORIGIN).setHeader("Access-Control-Allow-Headers", "Content-Type, x-admin-key").end();
   try {
     if (req.method === "POST") {
-      const { name, email, phone, quantity, service_type, college, department } = req.body || {};
-      if (![name, email, phone, service_type].every(v => typeof v === "string" && v.trim()) || !Number.isFinite(Number(quantity)) || Number(quantity) < 1) {
+      const { name, email, phone, quantity, service_type, college, department, phone_verification_token } = req.body || {};
+      if (![name, email, phone, service_type].every(v => typeof v === "string" && v.trim()) || !Number.isFinite(Number(quantity)) || Number(quantity) < 1 || !validPhoneToken(phone_verification_token, phone)) {
         return send(res, 400, { error: "Missing or invalid booking details" });
       }
       const rows = await db("bookings", {
@@ -42,7 +54,7 @@ module.exports = async function handler(req, res) {
         body: JSON.stringify([{
           name: name.trim(), email: email.trim(), phone: phone.trim(),
           quantity: Number(quantity), service_type: service_type.trim(),
-          college: college || "", department: department || "",
+          college: college || "", department: department || "", phone_verified: true,
           payment_status: "pending", payment_verification_status: "unverified", task_completed: false
         }])
       });
