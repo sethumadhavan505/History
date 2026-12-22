@@ -9,6 +9,7 @@ create table if not exists public.bookings (
   service_type text not null,
   college text default '',
   department text default '',
+  referred_person text not null default '',
   phone_verified boolean not null default false,
   payment_status text not null default 'pending'
     check (payment_status in ('completed', 'pending')),
@@ -38,3 +39,8 @@ alter table public.bookings
 update public.bookings
 set payment_status = 'pending'
 where payment_verification_status = 'unverified';
+
+
+-- Optional referral name; admins can add or edit it manually from History.
+alter table public.bookings
+  add column if not exists referred_person text not null default '';
