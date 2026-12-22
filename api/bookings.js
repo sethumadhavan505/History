@@ -45,7 +45,7 @@ module.exports = async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(204).setHeader("Access-Control-Allow-Origin", ALLOWED_ORIGIN).setHeader("Access-Control-Allow-Headers", "Content-Type, x-admin-key").end();
   try {
     if (req.method === "POST") {
-      const { name, email, phone, quantity, service_type, college, department, phone_verification_token } = req.body || {};
+      const { name, email, phone, quantity, service_type, college, department, referred_person, phone_verification_token } = req.body || {};
       if (![name, email, phone, service_type].every(v => typeof v === "string" && v.trim()) || !Number.isFinite(Number(quantity)) || Number(quantity) < 1 || !validPhoneToken(phone_verification_token, phone)) {
         return send(res, 400, { error: "Missing or invalid booking details" });
       }
@@ -54,7 +54,7 @@ module.exports = async function handler(req, res) {
         body: JSON.stringify([{
           name: name.trim(), email: email.trim(), phone: phone.trim(),
           quantity: Number(quantity), service_type: service_type.trim(),
-          college: college || "", department: department || "", phone_verified: true,
+          college: college || "", department: department || "", referred_person: typeof referred_person === "string" ? referred_person.trim() : "", phone_verified: true,
           payment_status: "pending", payment_verification_status: "unverified", task_completed: false
         }])
       });
@@ -70,6 +70,7 @@ module.exports = async function handler(req, res) {
     if (req.method === "PATCH") {
       const updates = {};
       if (typeof req.body?.task_completed === "boolean") updates.task_completed = req.body.task_completed;
+      if (typeof req.body?.referred_person === "string") updates.referred_person = req.body.referred_person.trim();
       if (typeof req.body?.payment_verified === "boolean") {
         updates.payment_verification_status = req.body.payment_verified ? "verified" : "unverified";
         updates.payment_status = req.body.payment_verified ? "completed" : "pending";
