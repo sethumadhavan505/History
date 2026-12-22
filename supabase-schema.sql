@@ -44,3 +44,4 @@ where payment_verification_status = 'unverified';
 -- Optional referral name; admins can add or edit it manually from History.
 alter table public.bookings
   add column if not exists referred_person text not null default '';
+\n-- Remove the obsolete phone-verification field; OTP is no longer used.\nalter table public.bookings drop column if exists phone_verified;\n
