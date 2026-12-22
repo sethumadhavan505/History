@@ -25,7 +25,7 @@ header h1{font-size:23px;margin:0}header p{margin:3px 0 0;color:#cbd5e1;font-siz
 <div class="stat"><span>Tasks Pending</span><strong id="pendingCount">0</strong></div>
 </section>
 <div class="actions">
-<button class="primary" id="addBtn">＋ Add Booking</button>
+<button class="primary" id="addBtn">＋ Add</button>
 <button class="light" id="exportBtn">Export CSV</button>
 <button class="dark" id="selectAllBtn">Select All</button>
 <button class="danger" id="deleteSelectedBtn" disabled>Delete Selected (0)</button>
@@ -48,7 +48,10 @@ header h1{font-size:23px;margin:0}header p{margin:3px 0 0;color:#cbd5e1;font-siz
 <input id="fPhone" placeholder="Phone number" required style="margin-bottom:9px">
 <input id="fQty" type="number" min="1" placeholder="Quantity" required style="margin-bottom:9px">
 <input id="fService" placeholder="Service type" required style="margin-bottom:9px">
-<select id="fPayment" style="margin-bottom:9px"><option value="paid">Payment completed</option><option value="unpaid">Payment pending</option></select>
+<input id="fCollege" placeholder="College" style="margin-bottom:9px">
+<input id="fDept" placeholder="Branch & Degree" style="margin-bottom:9px">
+<input id="fReferred" placeholder="Referred Person (Optional)" style="margin-bottom:9px">
+<select id="fPayment" style="margin-bottom:9px"><option value="pending">Payment pending</option><option value="completed">Payment completed (verified)</option></select>
 <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" class="light" id="cancelBtn">Cancel</button><button class="primary" type="submit">Save Booking</button></div>
 </form></div></div>
 <script>
@@ -90,7 +93,7 @@ function render(){
  const services=[...new Set(bookings.map(b=>b.service_type).filter(Boolean))],old=$("serviceFilter").value;
  $("serviceFilter").innerHTML='<option value="">All service types</option>'+services.map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join("");
  $("serviceFilter").value=services.includes(old)?old:"";
- $("rows").innerHTML=list.map(b=>'<tr><td><input type="checkbox" class="pick" data-id="'+b.id+'" '+(selected.has(b.id)?"checked":"")+'></td><td><strong>'+esc(b.name)+'</strong><small>'+esc(b.email)+'</small></td><td><strong>'+(b.referred_person?esc(b.referred_person):'<span style="color:#718096">Not added</span>')+'</strong><br><button class="light" data-referral="'+b.id+'">'+(b.referred_person?'Edit':'＋ Add')+'</button></td><td>'+esc(b.phone)+'</td><td><span class="pill '+(b.phone_verified?'paid':'unpaid')+'">'+(b.phone_verified?'Verified':'Not verified')+'</span></td><td>'+esc(b.quantity)+'</td><td>'+esc(b.service_type)+'</td><td><span class="pill '+(b.payment_status==="completed"?"paid":"unpaid")+'">'+(b.payment_status==="completed"?"Verified payment":"Awaiting verification")+'</span></td><td><span class="pill '+(b.payment_verification_status==="verified"?"paid":"unpaid")+'">'+(b.payment_verification_status==="verified"?"Verified":"Unverified")+'</span> <button class="'+(b.payment_verification_status==="verified"?"light":"success")+'" data-verify="'+b.id+'" data-value="'+(b.payment_verification_status==="verified"?"false":"true")+'">'+(b.payment_verification_status==="verified"?"Undo":"Verify payment")+'</button></td><td><label><input class="taskcheck" type="checkbox" data-task="'+b.id+'" '+(b.task_completed?"checked":"")+'> '+(b.task_completed?"Completed":"Pending")+'</label></td><td><button class="danger" data-delete="'+b.id+'">Delete</button></td></tr>').join("");
+ $("rows").innerHTML=list.map(b=>'<tr><td><input type="checkbox" class="pick" data-id="'+b.id+'" '+(selected.has(b.id)?"checked":"")+'></td><td><strong>'+esc(b.name)+'</strong><small>'+esc(b.email)+'</small></td><td><strong>'+(b.referred_person?esc(b.referred_person):'<span style="color:#718096">Not added</span>')+'</strong><br><button class="light" data-referral="'+b.id+'">'+(b.referred_person?'Edit':'＋ Add')+'</button></td><td>'+esc(b.phone)+'</td><td>'+esc(b.quantity)+'</td><td>'+esc(b.service_type)+'</td><td><span class="pill '+(b.payment_status==="completed"?"paid":"unpaid")+'">'+(b.payment_status==="completed"?"Verified payment":"Awaiting verification")+'</span></td><td><span class="pill '+(b.payment_verification_status==="verified"?"paid":"unpaid")+'">'+(b.payment_verification_status==="verified"?"Verified":"Unverified")+'</span> <button class="'+(b.payment_verification_status==="verified"?"light":"success")+'" data-verify="'+b.id+'" data-value="'+(b.payment_verification_status==="verified"?"false":"true")+'">'+(b.payment_verification_status==="verified"?"Undo":"Verify payment")+'</button></td><td><label><input class="taskcheck" type="checkbox" data-task="'+b.id+'" '+(b.task_completed?"checked":"")+'> '+(b.task_completed?"Completed":"Pending")+'</label></td><td><button class="danger" data-delete="'+b.id+'">Delete</button></td></tr>').join("");
  $("deleteSelectedBtn").disabled=!selected.size;
  $("deleteSelectedBtn").textContent="Delete Selected ("+selected.size+")";
  $("selectVisible").checked=list.length>0&&list.every(b=>selected.has(b.id));
@@ -139,7 +142,43 @@ $("deleteSelectedBtn").onclick=async()=>{
  catch(error){alert("Some records may not have been deleted. Refresh and check the list. "+error.message);await loadBookings()}
 };
 
-$("addBtn").onclick=()=>{\n if(!adminKey){$("loginBtn").click();if(!adminKey)return;}\n $("bookingForm").reset();$("modal").classList.add("show");\n};\n$("cancelBtn").onclick=()=>$("modal").classList.remove("show");\n$("modal").addEventListener("click",e=>{if(e.target===$("modal"))$("modal").classList.remove("show")});\n$("bookingForm").addEventListener("submit",async e=>{\n e.preventDefault();\n const submit=e.target.querySelector("button[type=submit]");submit.disabled=true;\n const payload={manual_entry:true,name:$("fName").value.trim(),email:$("fEmail").value.trim(),phone:$("fPhone").value.trim(),quantity:Number($("fQty").value),service_type:$("fService").value.trim(),college:$("fCollege").value.trim(),department:$("fDept").value.trim(),referred_person:$("fReferred").value.trim(),payment_status:$("fPayment").value};\n try{const result=await api("",{method:"POST",body:JSON.stringify(payload)});bookings.unshift(result.booking);$("modal").classList.remove("show");render();alert("Booking added successfully.")}\n catch(error){alert("Could not add booking: "+error.message)}\n finally{submit.disabled=false}\n});\n$("exportBtn").onclick=()=>{
+
+$("addBtn").onclick=()=>{
+ if(!adminKey){$("loginBtn").click();if(!adminKey)return;}
+ $("bookingForm").reset();
+ $("modal").classList.add("show");
+};
+$("cancelBtn").onclick=()=>$("modal").classList.remove("show");
+$("modal").addEventListener("click",e=>{if(e.target===$("modal"))$("modal").classList.remove("show")});
+$("bookingForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const submit=e.target.querySelector("button[type=submit]");
+ submit.disabled=true;
+ const payload={
+  manual_entry:true,
+  name:$("fName").value.trim(),
+  email:$("fEmail").value.trim(),
+  phone:$("fPhone").value.trim(),
+  quantity:Number($("fQty").value),
+  service_type:$("fService").value.trim(),
+  college:$("fCollege").value.trim(),
+  department:$("fDept").value.trim(),
+  referred_person:$("fReferred").value.trim(),
+  payment_status:$("fPayment").value
+ };
+ try{
+  const result=await api("",{method:"POST",body:JSON.stringify(payload)});
+  bookings.unshift(result.booking);
+  $("modal").classList.remove("show");
+  render();
+  alert("Booking added successfully.");
+ }catch(error){
+  alert("Could not add booking: "+error.message);
+ }finally{
+  submit.disabled=false;
+ }
+});
+$("exportBtn").onclick=()=>{
  const cols=["name","email","phone","referred_person","quantity","service_type","college","department","payment_status","payment_verification_status","task_completed","created_at"];
  const csv=[cols.join(","),...bookings.map(b=>cols.map(k=>'"'+String(b[k]??"").replace(/"/g,'""')+'"').join(","))].join("\n");
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="odrs-booking-history.csv";a.click();URL.revokeObjectURL(a.href);
