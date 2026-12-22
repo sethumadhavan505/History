@@ -10,7 +10,6 @@ create table if not exists public.bookings (
   college text default '',
   department text default '',
   referred_person text not null default '',
-  phone_verified boolean not null default false,
   payment_status text not null default 'pending'
     check (payment_status in ('completed', 'pending')),
   payment_verification_status text not null default 'unverified'
@@ -24,24 +23,22 @@ alter table public.bookings enable row level security;
 -- Do not create public SELECT/UPDATE/DELETE policies.
 -- The Vercel API uses the service-role key server-side and checks ODRS_ADMIN_KEY.
 
--- Safe migration for an existing bookings table.
+-- Safe migrations for an existing bookings table.
 alter table public.bookings
   add column if not exists payment_verification_status text not null default 'unverified'
   check (payment_verification_status in ('verified', 'unverified'));
 
 alter table public.bookings
-  add column if not exists phone_verified boolean not null default false;
+  add column if not exists referred_person text not null default '';
 
 alter table public.bookings
   alter column payment_status set default 'pending';
+
+-- OTP has been removed; discard the obsolete phone verification flag.
+alter table public.bookings
+  drop column if exists phone_verified;
 
 -- Existing customer acknowledgements are not proof of payment.
 update public.bookings
 set payment_status = 'pending'
 where payment_verification_status = 'unverified';
-
-
--- Optional referral name; admins can add or edit it manually from History.
-alter table public.bookings
-  add column if not exists referred_person text not null default '';
-\n-- Remove the obsolete phone-verification field; OTP is no longer used.\nalter table public.bookings drop column if exists phone_verified;\n
