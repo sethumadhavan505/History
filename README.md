@@ -7,7 +7,8 @@ A live booking dashboard connected to the ODRS Booking website through a Vercel 
 - Saves name, email, phone, quantity, selected service, college, department, payment status and submission timestamp.
 - Treats customer payment acknowledgement as unverified until an admin independently checks the transaction.
 - Admin can mark a payment Verified; only then does its payment status become Completed.
-- Admin can manually add bookings for students who forgot to register, including an optional referred person. Manual additions require the admin key.\n- Admin can search/filter bookings, select one or many, delete records, and mark each task completed.
+- Admin can manually add bookings for students who forgot to register, including an optional referred person. Manual additions require the admin key.
+- Admin can search/filter bookings, select one or many, delete records, and mark each task completed.
 - Export booking records to CSV.
 
 ## Required one-time setup
