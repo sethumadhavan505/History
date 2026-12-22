@@ -5,6 +5,7 @@ A live booking dashboard connected to the ODRS Booking website through a Vercel 
 ## What it does
 - When a customer clicks Submit on the ODRS payment page and both EmailJS sends succeed, the booking is sent to this dashboard.
 - Saves name, email, phone, quantity, selected service, college, department, payment status and submission timestamp.
+- Includes SkillRack 50 Bronze (₹200) in the service filters and manual booking options; customer bookings with this service are recorded in the same history table.
 - Treats customer payment acknowledgement as unverified until an admin independently checks the transaction.
 - Admin can mark a payment Verified; only then does its payment status become Completed.
 - Admin can manually add bookings for students who forgot to register, including an optional referred person. Manual additions require the admin key.
